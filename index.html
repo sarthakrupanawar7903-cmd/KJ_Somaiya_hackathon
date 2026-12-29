@@ -10,22 +10,29 @@
 <body>
   <header class="topbar">
     <a href="#workshop" class="brand"><span aria-hidden="true">⬡</span> Workshop XR</a>
-    <nav aria-label="Main navigation"><a href="#workshop">Workshop</a><a href="#progress">Progress</a><a href="#supervisor">Supervisor</a></nav>
+    <nav aria-label="Main navigation">
+      <a href="#workshop" data-role="worker" hidden>Workshop</a>
+      <a href="#progress" data-role="worker" hidden>Progress</a>
+      <a href="#supervisor" data-role="supervisor" hidden>Supervisor</a>
+      <button type="button" id="sign-out" hidden>Sign out</button>
+    </nav>
   </header>
   <main>
-    <section id="workshop" aria-labelledby="title">
+    <section id="sign-in" class="lesson" aria-labelledby="sign-in-title">
+      <h1 id="sign-in-title">Sign in to Workshop XR</h1>
+      <form id="login-form" class="account-form">
+        <label>Account type <select name="role"><option value="worker">Worker</option><option value="supervisor">Supervisor</option></select></label>
+        <label>Username <input name="username" autocomplete="username" required></label>
+        <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+        <button type="submit">Sign in</button>
+      </form>
+      <p id="login-status" role="status"></p>
+    </section>
+    <section id="workshop" data-role="worker" hidden aria-labelledby="title">
       <p class="category">WORKFORCE TRAINING</p>
       <h1 id="title">Industrial workshop</h1>
       <p class="intro">Explore the equipment, practise a task, and show what you can do independently.</p>
-      <div class="worker-controls">
-        <label>Active worker <select id="active-worker"></select></label>
-        <form id="add-worker">
-          <label for="worker-name">New profile</label>
-          <input id="worker-name" maxlength="48" placeholder="Worker name" required>
-          <button type="submit">Add worker</button>
-        </form>
-        <p id="worker-message" role="status"></p>
-      </div>
+      <p id="worker-name"></p>
       <div class="modules" id="modules" aria-label="Workshops"></div>
       <div class="layout">
         <div class="stage">
@@ -47,15 +54,27 @@
         </aside>
       </div>
     </section>
-    <section id="progress" class="progress" aria-labelledby="progress-title">
+    <section id="progress" data-role="worker" hidden class="progress" aria-labelledby="progress-title">
       <h2 id="progress-title">Training progress</h2>
-      <p>Assessment history on this device.</p>
+      <p>Assessment history for your account.</p>
       <div id="history"></div>
     </section>
-    <section id="supervisor" class="progress" aria-labelledby="supervisor-title">
+    <section id="supervisor" data-role="supervisor" hidden class="progress" aria-labelledby="supervisor-title">
       <h2 id="supervisor-title">Supervisor dashboard</h2>
-      <p>Local worker profiles and their latest comparable assessments. Rankings sort by readiness, then score.</p>
-      <label>Rank by workshop <select id="ranking-module"></select></label>
+      <p>Rankings use each worker’s latest comparable assessment. Readiness takes priority over score.</p>
+      <details><summary>Create a worker account</summary>
+        <form id="add-worker" class="account-form">
+          <label>Full name <input name="name" maxlength="48" required></label>
+          <label>Username <input name="username" pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,47}" autocomplete="off" required></label>
+          <label>Initial password <input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+          <button type="submit">Create account</button>
+        </form>
+      </details>
+      <div class="dashboard-controls">
+        <label>Rank by workshop <select id="ranking-module"></select></label>
+        <button id="refresh-team" type="button">Refresh</button>
+      </div>
+      <p id="team-status" role="status"></p>
       <div id="ranking"></div>
     </section>
   </main>
