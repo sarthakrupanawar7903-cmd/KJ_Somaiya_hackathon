@@ -1,19 +1,37 @@
 import { workshops } from './workshops.js';
+import { caliperVariants, updateCaliper } from './caliper.js';
+import { assessmentVersion, legacyWorker, renderSupervisor } from './supervisor.js';
 
 const get = id => document.getElementById(id);
 const storageKey = 'workshop-xr-attempts-v1';
-let history = [];
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-  if (Array.isArray(saved)) history = saved;
-} catch {
-  // Training remains usable when browser storage is unavailable.
+const workersKey = 'workshop-xr-workers-v1';
+let storageAvailable = true;
+
+function readList(key, fallback) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(saved) ? saved : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
+function saveList(key, list) {
+  try {
+    localStorage.setItem(key, JSON.stringify(list));
+  } catch {
+    storageAvailable = false;
+  }
+}
+
+const history = readList(storageKey, []);
+const workers = readList(workersKey, [legacyWorker]);
+if (!workers.some(worker => worker.id === legacyWorker.id)) workers.unshift(legacyWorker);
+let workerId = legacyWorker.id;
 let workshop = workshops[0];
 let scene;
 let mode, queue, current, variant, log, complete, selected, pending, hinted;
-let storageAvailable = true;
+let caliperState, captured;
 
 function button(label, onClick) {
   const element = document.createElement('button');
@@ -75,13 +93,19 @@ function choosePart(id) {
 
 function start(nextMode, targeted = []) {
   mode = nextMode;
-  queue = targeted.length ? targeted : workshop.steps.map((_, index) => index);
+  const measurementIndex = workshop.steps.findIndex(step => step.type === 'measurement');
+  const needsMeasurement = targeted.some(index => workshop.steps[index].type === 'disposition');
+  const targetedSteps = needsMeasurement ? [...new Set([measurementIndex, ...targeted])].sort((a, b) => a - b) : targeted;
+  queue = targetedSteps.length ? targetedSteps : workshop.steps.map((_, index) => index);
   variant = mode === 'assessment'
-    ? history.filter(attempt => attempt.module === workshop.id).length % 2
+    ? history.filter(attempt => attempt.module === workshop.id &&
+      (attempt.workerId ?? legacyWorker.id) === workerId &&
+      (attempt.version ?? 1) === assessmentVersion(workshop)).length % 2
     : 0;
   current = 0;
   log = [];
   complete = false;
+  captured = null;
   get('model-title').textContent = workshop.model;
   pressed(get('practice'), mode !== 'assessment');
   pressed(get('assessment'), mode === 'assessment');
@@ -97,21 +121,29 @@ function renderStep() {
   get('part-info').textContent = 'Select a component to inspect it.';
   get('feedback').textContent = '';
   const step = workshop.steps[queue[current]];
+  caliperState = null;
+  scene?.setMeasurement(null, variant);
   const task = get('task');
   const options = document.createElement('div');
   options.className = 'options';
   task.replaceChildren(
     text('p', `${mode === 'targeted' ? 'TARGETED PRACTICE · ' : ''}TASK ${current + 1} OF ${queue.length}`, 'eyebrow'),
     text('h2', step.skill),
-    text('p', step.prompt[variant]),
+    text('p', step.prompt[variant] ?? step.prompt[0]),
     options,
   );
-  if (step.part) {
+  if (step.type === 'measurement') {
+    renderCaliper(options);
+  } else if (step.part) {
     const submit = button('Confirm selected part', () => answer(selected));
     submit.id = 'submit-part';
     submit.disabled = true;
     options.append(text('p', 'Select the part in the model or use the component buttons.'), submit);
   } else {
+    if (step.type === 'disposition') {
+      const { minimum, maximum } = caliperVariants[variant];
+      options.append(text('p', `Captured: ${captured.opening.toFixed(2)} mm · Allowed: ${minimum.toFixed(2)}–${maximum.toFixed(2)} mm`, 'reading'));
+    }
     options.append(...step.options.map((label, index) => button(label, () => answer(index))));
   }
   if (mode !== 'assessment') {
@@ -122,14 +154,65 @@ function renderStep() {
   }
 }
 
+function renderCaliper(container) {
+  const controls = document.createElement('div');
+  controls.className = 'caliper-controls';
+  const position = document.createElement('input');
+  const opening = document.createElement('input');
+  for (const [input, label, min, max, step, value] of [
+    [position, 'Slide along the shaft', '-1.65', '1.65', '.01', '-1.65'],
+    [opening, 'Open or close the jaws', '15', '45', '.1', '45'],
+  ]) {
+    input.type = 'range';
+    Object.assign(input, { min, max, step, value });
+    const wrapper = text('label', label);
+    wrapper.append(input);
+    controls.append(wrapper);
+  }
+  const reading = text('output', '', 'reading');
+  const contact = text('p', '');
+  contact.setAttribute('role', 'status');
+  const capture = button('Capture reading', () => {
+    if (!caliperState?.contact) return;
+    captured = { ...caliperState };
+    answer(captured);
+  });
+  function update() {
+    const wasInContact = !!caliperState?.contact;
+    caliperState = updateCaliper(variant, position.valueAsNumber, opening.valueAsNumber);
+    opening.value = String(caliperState.opening);
+    scene?.setMeasurement(caliperState, variant);
+    reading.textContent = `${caliperState.opening.toFixed(2)} mm`;
+    if (!contact.textContent || wasInContact !== caliperState.contact) {
+      contact.textContent = caliperState.contact ? 'Both jaws in contact.' : 'Jaws open or clear of the shaft.';
+    }
+    capture.disabled = !caliperState.contact;
+  }
+  position.addEventListener('input', update);
+  opening.addEventListener('input', update);
+  controls.append(reading, contact, capture);
+  container.append(controls);
+  update();
+}
+
 function answer(value) {
   if (pending || complete) return;
   pending = true;
   const index = queue[current];
   const step = workshop.steps[index];
-  const correct = value === (step.part ?? step.answers?.[variant] ?? step.answer);
-  log.push({ index, skill: step.skill, correct, critical: !!step.critical, hinted });
-  for (const control of get('task').querySelectorAll('button')) control.disabled = true;
+  let correct = value === (step.part ?? step.answer);
+  let evidence;
+  if (step.type === 'measurement') {
+    correct = value.feature === 'journal' && value.contact;
+    evidence = `${value.opening.toFixed(2)} mm · ${workshop.parts[value.feature][0]}`;
+  } else if (step.type === 'disposition') {
+    const { minimum, maximum } = caliperVariants[variant];
+    const inTolerance = captured.opening >= minimum && captured.opening <= maximum;
+    correct = value === (inTolerance ? 0 : 2);
+    evidence = step.options[value];
+  }
+  log.push({ index, skill: step.skill, correct, critical: !!step.critical, hinted, evidence });
+  for (const control of get('task').querySelectorAll('button, input')) control.disabled = true;
   get('feedback').textContent = mode === 'assessment'
     ? 'Response recorded.'
     : correct ? 'Correct.' : `Needs practice. ${step.hint}`;
@@ -160,7 +243,7 @@ function finish() {
   const results = document.createElement('ul');
   for (const item of log) {
     const outcome = item.correct ? item.hinted ? 'Correct with hint' : 'Correct' : item.critical ? 'Critical check missed' : 'Needs practice';
-    results.append(text('li', `${item.skill} · ${outcome}`));
+    results.append(text('li', `${item.skill} · ${outcome}${item.evidence ? ` · ${item.evidence}` : ''}`));
   }
   task.append(results);
   const actions = document.createElement('div');
@@ -170,13 +253,13 @@ function finish() {
   task.append(actions);
 
   if (mode === 'assessment') {
-    history.unshift({ module: workshop.id, score, status, log, date: new Date().toISOString() });
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(history));
-    } catch {
-      storageAvailable = false;
-    }
+    history.unshift({
+      workerId, module: workshop.id, version: assessmentVersion(workshop),
+      score, status, log, date: new Date().toISOString(),
+    });
+    saveList(storageKey, history);
     renderHistory();
+    updateDashboard();
   }
 }
 
@@ -184,8 +267,9 @@ function renderHistory() {
   const contents = get('history');
   contents.replaceChildren();
   if (!storageAvailable) contents.append(text('p', 'Browser storage is unavailable. Results last until this page closes.'));
-  if (!history.length) contents.append(text('p', 'Complete an independent assessment to see your results here.'));
-  for (const attempt of history) {
+  const workerHistory = history.filter(attempt => (attempt.workerId ?? legacyWorker.id) === workerId);
+  if (!workerHistory.length) contents.append(text('p', 'Complete an independent assessment to see your results here.'));
+  for (const attempt of workerHistory) {
     const title = workshops.find(item => item.id === attempt.module)?.title ?? attempt.module;
     const entry = document.createElement('details');
     entry.className = 'attempt';
@@ -194,11 +278,53 @@ function renderHistory() {
       text('span', attempt.status),
     );
     const evidence = document.createElement('ul');
-    for (const item of attempt.log) evidence.append(text('li', `${item.skill} · ${item.correct ? 'Correct' : 'Missed'}`));
+    for (const item of attempt.log) evidence.append(text('li', `${item.skill} · ${item.correct ? 'Correct' : 'Missed'}${item.evidence ? ` · ${item.evidence}` : ''}`));
     entry.append(evidence);
     contents.append(entry);
   }
 }
+
+function option(label, value) {
+  const node = text('option', label);
+  node.value = value;
+  return node;
+}
+
+function updateDashboard() {
+  const module = workshops.find(item => item.id === get('ranking-module').value);
+  renderSupervisor(get('ranking'), workers, history, module);
+}
+
+function switchWorker(id) {
+  workerId = id;
+  get('active-worker').replaceChildren(...workers.map(worker => option(worker.name, worker.id)));
+  get('active-worker').value = id;
+  start('practice');
+  renderHistory();
+  updateDashboard();
+}
+
+get('ranking-module').replaceChildren(...workshops.map(item => option(item.title, item.id)));
+get('ranking-module').addEventListener('change', updateDashboard);
+get('active-worker').addEventListener('change', event => {
+  get('worker-message').textContent = '';
+  switchWorker(event.target.value);
+});
+get('add-worker').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = get('worker-name');
+  const name = input.value.trim();
+  if (!name || workers.some(worker => worker.name.toLowerCase() === name.toLowerCase())) {
+    get('worker-message').textContent = name ? 'That worker profile already exists.' : 'Enter a worker name.';
+    return;
+  }
+  const id = [...crypto.getRandomValues(new Uint32Array(4))].map(number => number.toString(16)).join('-');
+  workers.push({ id, name });
+  saveList(workersKey, workers);
+  input.value = '';
+  switchWorker(id);
+  get('worker-message').textContent = `Active worker: ${name}.`;
+});
 
 get('practice').addEventListener('click', () => start('practice'));
 get('assessment').addEventListener('click', () => start('assessment'));
@@ -213,13 +339,13 @@ for (const [id, setter] of [['explode', 'setExploded'], ['animate', 'setRotating
 }
 
 renderModules();
-renderHistory();
-start('practice');
+switchWorker(workerId);
 
 try {
   const { createScene } = await import('./scene.js');
   scene = createScene(get('scene'), choosePart);
   scene.load(workshop.id);
+  scene.setMeasurement(caliperState, variant);
   if (selected) scene.select(selected);
   scene.setExploded(get('explode').getAttribute('aria-pressed') === 'true');
   scene.setRotating(get('animate').getAttribute('aria-pressed') === 'true');
