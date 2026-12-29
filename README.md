@@ -20,10 +20,11 @@ This version starts a new shared account history. Earlier browser-only attempts 
 ## Render deployment
 
 1. In [Render Blueprints](https://dashboard.render.com/blueprints), connect the GitHub repository and select the `main` branch.
-2. Use `render.yaml` and supply the initial supervisor username and password in Render’s secret fields.
-3. Apply the Blueprint. When the web service becomes live, open its URL and check `/healthz` before signing in.
+2. Create a separate free Neon project for Workshop XR. Copy its PostgreSQL connection string with TLS enabled.
+3. Use `render.yaml` and enter that string as `DATABASE_URL` alongside the initial supervisor username and password in Render’s secret fields.
+4. Apply the Blueprint. When the web service becomes live, open its URL and check `/healthz` before signing in.
 
-The Blueprint creates a free web service and private free PostgreSQL database in Singapore. Render’s free database expires after 30 days. Choose a persistent database plan for records that must last beyond the demo. [Render free plan limits](https://render.com/docs/free)
+The Blueprint creates the free web service in Singapore. The separate Neon project stores its database records. [Neon free plan limits](https://neon.com/docs/introduction/plans)
 
 ## Remaining validation
 
