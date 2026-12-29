@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js';
+import { caliperVariants, shaftFeatures, unitsPerMillimeter } from './caliper.js';
 
 const materials = {
   blue: 0x258ab3, teal: 0x229d91, steel: 0xaec4d1,
@@ -74,22 +75,26 @@ function pump(root) {
 
 function inspection(root) {
   box(root, 5.8, .2, 2.7, 'base', 0, -.97, 0);
-  const journal = part(root, 'journal', -.14, 0);
-  cylinder(journal, .38, 1.95, 'steel', 0);
-  const shoulder = part(root, 'shoulder', -1.37, -.5);
-  cylinder(shoulder, .56, .5, 'blue', 0);
-  const tip = part(root, 'tip', 1.3, .5);
-  cylinder(tip, .25, .95, 'dark', 0);
+  const colors = { journal: 'steel', shoulder: 'blue', tip: 'dark' };
+  const features = Object.fromEntries(shaftFeatures.map(feature => {
+    const group = part(root, feature.id, feature.center, 0);
+    const radius = (feature.diameter ?? 25) * unitsPerMillimeter / 2;
+    cylinder(group, radius, feature.width, colors[feature.id], 0);
+    return [feature.id, group];
+  }));
+  const tip = features.tip;
   for (let index = 0; index < 10; index++) {
     cylinder(tip, .279, .035, 'steel', -.42 + index * .09);
   }
   const caliper = part(root, 'caliper', 0, .8);
-  caliper.position.set(0, -.46, 1);
-  box(caliper, 3, .12, .19, 'steel', 0, 0, 0);
-  box(caliper, .13, .52, .19, 'steel', -1.43, .24, 0);
-  box(caliper, .13, .52, .19, 'steel', -.42, .24, 0);
-  box(caliper, .57, .26, .23, 'dark', -.23, .02, 0);
-  box(caliper, .34, .12, .016, 'teal', -.23, .04, .121);
+  box(caliper, .18, .13, 1.84, 'steel', 0, .78, .84);
+  box(caliper, .16, .85, .12, 'steel', 0, .37, -.06);
+  const jaw = new THREE.Group();
+  caliper.add(jaw);
+  box(jaw, .16, .85, .12, 'steel', 0, .37, .06);
+  box(jaw, .36, .26, .34, 'dark', 0, .8, .05);
+  box(jaw, .22, .12, .015, 'teal', 0, .82, .228);
+  return { caliper, jaw, journal: features.journal };
 }
 
 export function createScene(canvas, onSelect) {
@@ -120,7 +125,7 @@ export function createScene(canvas, onSelect) {
   });
   resize.observe(canvas);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let yaw, pitch, zoom, exploded, rotating, selected, drag;
+  let yaw, pitch, zoom, exploded, rotating, selected, drag, inspectionParts, measurement;
 
   function reset() {
     yaw = .37;
@@ -180,6 +185,12 @@ export function createScene(canvas, onSelect) {
       const target = group.userData.x + (exploded ? group.userData.travel : 0);
       group.position.x = reducedMotion.matches ? target : THREE.MathUtils.damp(group.position.x, target, 7, elapsed);
     }
+    if (inspectionParts && measurement) {
+      const { caliper, jaw } = inspectionParts;
+      caliper.position.x = measurement.position;
+      caliper.position.z = -measurement.opening * unitsPerMillimeter / 2;
+      jaw.position.z = measurement.opening * unitsPerMillimeter;
+    }
     renderer.render(scene, camera);
   });
 
@@ -190,7 +201,9 @@ export function createScene(canvas, onSelect) {
         object.material?.dispose();
       });
       root.clear();
-      (id === 'pump' ? pump : inspection)(root);
+      measurement = undefined;
+      inspectionParts = id === 'quality' ? inspection(root) : undefined;
+      if (id === 'pump') pump(root);
       selected = undefined;
       reset();
     },
@@ -204,6 +217,16 @@ export function createScene(canvas, onSelect) {
     },
     setExploded(value) { exploded = value; },
     setRotating(value) { rotating = value; },
+    setMeasurement(state, variant = 0) {
+      measurement = state;
+      if (!inspectionParts) return;
+      const scale = caliperVariants[variant].journal / 25;
+      inspectionParts.journal.scale.set(1, scale, scale);
+      if (!state) {
+        inspectionParts.caliper.position.z = .7;
+        inspectionParts.jaw.position.z = .95;
+      }
+    },
     reset,
   };
 }
