@@ -57,8 +57,13 @@ export const workshops = [
         hint: 'Look for the instrument with sliding jaws next to the shaft.',
       },
       {
-        skill: 'Tolerance decision', critical: true, answers: [2, 0],
-        prompt: ['The training gauge reads 24.87 mm. The allowed range is 24.90–25.10 mm. What is your decision?', 'The training gauge reads 25.04 mm. The allowed range is 24.95–25.05 mm. What is your decision?'],
+        skill: 'Caliper measurement', type: 'measurement', critical: true,
+        prompt: ['Align the outside jaws over the bearing journal, close them until they contact the shaft, and capture the reading.'],
+        hint: 'Open the jaws, move to the broad smooth bearing surface, then close them gently until both faces make contact.',
+      },
+      {
+        skill: 'Tolerance decision', type: 'disposition', critical: true,
+        prompt: ['Compare your captured measurement against the job card limits. What is your decision?'],
         options: ['Accept for this dimension', 'Accept because it is close to 25 mm', 'Hold as outside the permitted range'],
         hint: 'Compare the reading against both limits on the job card.',
       },
