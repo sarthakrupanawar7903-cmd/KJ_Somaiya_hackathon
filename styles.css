@@ -9,6 +9,7 @@
   --accent: #72ebd0;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; }
 a { color: inherit; }
 .topbar { display: flex; justify-content: space-between; align-items: center; padding: 18px max(5vw, 20px); border-bottom: 1px solid var(--line); }
@@ -53,6 +54,10 @@ canvas:active { cursor: grabbing; }
 .caliper-controls p { margin: 0; }
 .reading { display: block; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 750; }
 .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.account-form { display: grid; gap: 12px; max-width: 420px; margin-block: 14px; }
+.account-form label { display: grid; gap: 6px; }
+.dashboard-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 20px; }
+textarea { background: #172435; border: 1px solid var(--line); padding: 8px; color: inherit; font: inherit; border-radius: 8px; }
 table { width: 100%; border-collapse: collapse; text-align: left; font-size: .88rem; }
 caption { text-align: left; color: var(--muted); padding: 12px; }
 th, td { border-top: 1px solid var(--line); padding: 12px; }
