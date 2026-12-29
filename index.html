@@ -10,13 +10,22 @@
 <body>
   <header class="topbar">
     <a href="#workshop" class="brand"><span aria-hidden="true">⬡</span> Workshop XR</a>
-    <nav aria-label="Main navigation"><a href="#workshop">Workshop</a><a href="#progress">Progress</a></nav>
+    <nav aria-label="Main navigation"><a href="#workshop">Workshop</a><a href="#progress">Progress</a><a href="#supervisor">Supervisor</a></nav>
   </header>
   <main>
     <section id="workshop" aria-labelledby="title">
       <p class="category">WORKFORCE TRAINING</p>
       <h1 id="title">Industrial workshop</h1>
       <p class="intro">Explore the equipment, practise a task, and show what you can do independently.</p>
+      <div class="worker-controls">
+        <label>Active worker <select id="active-worker"></select></label>
+        <form id="add-worker">
+          <label for="worker-name">New profile</label>
+          <input id="worker-name" maxlength="48" placeholder="Worker name" required>
+          <button type="submit">Add worker</button>
+        </form>
+        <p id="worker-message" role="status"></p>
+      </div>
       <div class="modules" id="modules" aria-label="Workshops"></div>
       <div class="layout">
         <div class="stage">
@@ -42,6 +51,12 @@
       <h2 id="progress-title">Training progress</h2>
       <p>Assessment history on this device.</p>
       <div id="history"></div>
+    </section>
+    <section id="supervisor" class="progress" aria-labelledby="supervisor-title">
+      <h2 id="supervisor-title">Supervisor dashboard</h2>
+      <p>Local worker profiles and their latest comparable assessments. Rankings sort by readiness, then score.</p>
+      <label>Rank by workshop <select id="ranking-module"></select></label>
+      <div id="ranking"></div>
     </section>
   </main>
   <footer>Workshop XR · Training simulation for Realms 2.0</footer>
