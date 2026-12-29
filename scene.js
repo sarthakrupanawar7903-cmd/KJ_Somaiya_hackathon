@@ -115,6 +115,65 @@ export function createScene(canvas, onSelect) {
   fill.position.set(-4, 3, -5);
   scene.add(fill);
   const ray = new THREE.Raycaster();
+  function selectHit() {
+    const hit = ray.intersectObjects(root.children, true)[0];
+    let object = hit?.object;
+    while (object && !object.userData.id) object = object.parent;
+    if (object) onSelect(object.userData.id);
+  }
+
+  if (navigator.xr) {
+    navigator.xr.isSessionSupported('immersive-vr').then(supported => {
+      if (!supported) return;
+      renderer.xr.enabled = true;
+      renderer.xr.setReferenceSpaceType('local');
+      const enter = document.createElement('button');
+      enter.type = 'button';
+      enter.textContent = 'Inspect in VR';
+      const status = document.querySelector('.scene-help');
+      const orientation = new THREE.Matrix4();
+      for (let index = 0; index < 2; index++) {
+        const controller = renderer.xr.getController(index);
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -4)]),
+          new THREE.LineBasicMaterial({ color: 0x72ebd0 }),
+        );
+        controller.add(line);
+        line.visible = false;
+        renderer.xr.addEventListener('sessionstart', () => { line.visible = true; });
+        renderer.xr.addEventListener('sessionend', () => { line.visible = false; });
+        controller.addEventListener('select', () => {
+          orientation.extractRotation(controller.matrixWorld);
+          ray.ray.origin.setFromMatrixPosition(controller.matrixWorld);
+          ray.ray.direction.set(0, 0, -1).applyMatrix4(orientation);
+          selectHit();
+        });
+        scene.add(controller);
+      }
+      enter.addEventListener('click', async () => {
+        let session;
+        enter.disabled = true;
+        try {
+          session = await navigator.xr.requestSession('immersive-vr');
+          session.addEventListener('end', () => {
+            root.position.set(0, 0, 0);
+            root.scale.setScalar(1);
+            grid.visible = true;
+            enter.disabled = false;
+          }, { once: true });
+          await renderer.xr.setSession(session);
+          root.position.set(0, -.38, -1.75);
+          root.scale.setScalar(.26);
+          grid.visible = false;
+        } catch {
+          if (session) await session.end().catch(() => {});
+          enter.disabled = false;
+          status.textContent = 'Could not start VR. The browser workshop is still available.';
+        }
+      });
+      document.querySelector('.stage-controls').append(enter);
+    }).catch(() => {});
+  }
   const resize = new ResizeObserver(() => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
@@ -158,10 +217,7 @@ export function createScene(canvas, onSelect) {
       (event.clientX - bounds.left) / bounds.width * 2 - 1,
       1 - (event.clientY - bounds.top) / bounds.height * 2,
     ), camera);
-    const hit = ray.intersectObjects(root.children, true)[0];
-    let object = hit?.object;
-    while (object && !object.userData.id) object = object.parent;
-    if (object) onSelect(object.userData.id);
+    selectHit();
   });
   canvas.addEventListener('wheel', event => {
     event.preventDefault();
@@ -174,12 +230,17 @@ export function createScene(canvas, onSelect) {
     previousTime = time;
     if (rotating) yaw += elapsed * .48;
     const distance = zoom * Math.max(1, 1.12 / camera.aspect);
-    camera.position.set(
-      Math.sin(yaw) * Math.cos(pitch) * distance,
-      Math.sin(pitch) * distance,
-      Math.cos(yaw) * Math.cos(pitch) * distance,
-    );
-    camera.lookAt(0, .12, 0);
+    if (renderer.xr.isPresenting) {
+      camera.position.set(0, 0, 0);
+      camera.quaternion.identity();
+    } else {
+      camera.position.set(
+        Math.sin(yaw) * Math.cos(pitch) * distance,
+        Math.sin(pitch) * distance,
+        Math.cos(yaw) * Math.cos(pitch) * distance,
+      );
+      camera.lookAt(0, .12, 0);
+    }
     for (const group of root.children) {
       if (!group.userData.id) continue;
       const target = group.userData.x + (exploded ? group.userData.travel : 0);
