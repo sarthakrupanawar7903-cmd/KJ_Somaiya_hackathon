@@ -1,32 +1,31 @@
 # Workshop XR
 
-An adaptive workforce training prototype for Realms 2.0 (IND-03).
+Adaptive workforce training for Realms 2.0. Workers train on a 3D centrifugal pump and a caliper inspection station. Supervisors create worker accounts, compare assessments, and record observed practical sign-offs.
 
-## Run locally
+## Local launch
 
-Serve the repository root over HTTP. With Node.js installed, run:
+Install Node.js 24 and run `npm ci`. Set `SUPERVISOR_USERNAME` and `SUPERVISOR_PASSWORD` in your environment, then run `npm start` and open `http://localhost:3000`. The initial password must contain at least 12 characters. These variables seed the first account. Changing them after the account exists does not change its password.
 
-```sh
-npx --yes serve@14.2.4 .
-```
+Local development uses a PostgreSQL-compatible database in `.workshop-db/` by default. Set `DATABASE_URL` to test against a PostgreSQL server. Production requires PostgreSQL and sets a Secure session cookie.
 
-Open the local address printed by the server. The 3D view uses a WebGL-capable browser and loads Three.js from jsDelivr. If 3D is unavailable, the workshop still works with component buttons.
+## Worker and supervisor flow
 
-## Try the prototype
+1. Sign in as **Supervisor**, create a worker account, then provide the worker their credentials.
+2. Sign in as **Worker**. Use Practice for hints and Assessment to record an independent score. On the quality station, slide and close the caliper, capture the reading, then compare it with the allowed tolerance.
+3. Sign in as the same worker on a second device to see the shared assessment history. Supervisors see updates on refresh, when returning to the tab, or within about 15 seconds while viewing the dashboard.
+4. In the supervisor view, choose a workshop to compare current assessment versions. Workers are ranked by readiness and then score, and ties share a rank. Review scores and missed skills before observing a separate physical assessment and recording sign-off.
 
-1. Open **Pump maintenance**, explore the model, and toggle **Explode view**.
-2. Finish guided practice. Try getting one answer wrong and open **Practise missed skills** from the results.
-3. Start **Assessment** and complete the pump tasks independently. Open **Progress** and expand the attempt to review its evidence.
-4. Switch to **Quality inspection**. In the caliper task, open the jaws, slide the tool over the bearing journal, close the jaws until they make contact, and capture the reading. Compare it with the job card limits on the next task.
-5. Add or select a different worker profile to record a second assessment. Open **Supervisor** and select a workshop to see the latest comparable result per worker, their readiness, skill gaps, and rank.
+This version starts a new shared account history. Earlier browser-only attempts stay in the original browser storage and are excluded from authenticated rankings.
 
-Worker profiles and results are stored in the current browser. The supervisor dashboard uses the latest independent assessment for the selected workshop and version. It ranks ready workers first, then sorts by score, with equal ranks for ties. Earlier quality-inspection results remain in the local worker's progress history. The current ranking uses the revised assessment with the measurement task.
+## Render deployment
 
-Each task carries equal points. Missing a critical task blocks simulated readiness. The rubric and training scenarios are demonstration content for instructor review. The caliper uses simplified jaw contact to teach feature selection, measurement, and tolerance decisions.
+1. In [Render Blueprints](https://dashboard.render.com/blueprints), connect the GitHub repository and select the `main` branch.
+2. Use `render.yaml` and supply the initial supervisor username and password in Render’s secret fields.
+3. Apply the Blueprint. When the web service becomes live, open its URL and check `/healthz` before signing in.
 
-## Work remaining
+The Blueprint creates a free web service and private free PostgreSQL database in Singapore. Render’s free database expires after 30 days. Choose a persistent database plan for records that must last beyond the demo. [Render free plan limits](https://render.com/docs/free)
 
-- Validate scenarios and the scoring rubric with a workshop instructor.
-- Add headset input and test on physical XR hardware.
-- Add authenticated worker and supervisor roles and shared results across devices.
-- Validate the caliper exercise against a supervised physical bench task.
+## Remaining validation
+
+- Review workshop criteria with an instructor and run supervised equipment assessments.
+- Validate immersive input and comfort on a physical headset. The web workshops currently use mouse, touch and keyboard controls.
