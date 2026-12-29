@@ -26,8 +26,15 @@ p { line-height: 1.55; }
 .modules { margin: 24px 0 16px; }
 button { font: inherit; font-size: .88rem; font-weight: 650; border: 1px solid var(--line); color: inherit; background: #172435; border-radius: 8px; padding: 9px 12px; cursor: pointer; }
 button:hover { border-color: var(--accent); }
+button:disabled { cursor: default; opacity: .55; }
 button[aria-pressed="true"] { color: #092019; background: var(--accent); border-color: var(--accent); }
-button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.worker-controls, .worker-controls form { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; }
+.worker-controls label, #supervisor label { color: var(--muted); font-size: .88rem; }
+.worker-controls p:empty { display: none; }
+.worker-controls p { margin: 0; color: var(--accent); font-size: .88rem; }
+select, input:not([type="range"]) { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: #172435; }
+select { max-width: 100%; }
 .layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(290px, 1fr); gap: 16px; align-items: start; }
 .stage, .lesson, .progress { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 18px; }
 .stage-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 720; }
@@ -40,6 +47,17 @@ canvas:active { cursor: grabbing; }
 .modes button { flex: 1; }
 .options { display: grid; gap: 8px; }
 .options button { text-align: left; }
+.caliper-controls { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
+.caliper-controls label { display: grid; gap: 6px; font-size: .9rem; }
+.caliper-controls input { width: 100%; accent-color: var(--accent); margin: 0; }
+.caliper-controls p { margin: 0; }
+.reading { display: block; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 750; }
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .88rem; }
+caption { text-align: left; color: var(--muted); padding: 12px; }
+th, td { border-top: 1px solid var(--line); padding: 12px; }
+th { background: #172435; white-space: nowrap; }
+td:first-child, td:nth-child(3), td:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lesson .feedback { color: var(--accent); margin-bottom: 0; }
 .progress { margin-top: 24px; }
 .attempt { display: grid; gap: 5px; border-top: 1px solid var(--line); padding: 12px 0; }
