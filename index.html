@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workshop XR · Workforce Training</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#workshop" class="brand"><span aria-hidden="true">⬡</span> Workshop XR</a>
+    <nav aria-label="Main navigation"><a href="#workshop">Workshop</a><a href="#progress">Progress</a></nav>
+  </header>
+  <main>
+    <section id="workshop" aria-labelledby="title">
+      <p class="category">WORKFORCE TRAINING</p>
+      <h1 id="title">Industrial workshop</h1>
+      <p class="intro">Explore the equipment, practise a task, and show what you can do independently.</p>
+      <div class="modules" id="modules" aria-label="Workshops"></div>
+      <div class="layout">
+        <div class="stage">
+          <div class="stage-heading"><span id="model-title">Pump assembly</span><span class="live">Interactive 3D</span></div>
+          <canvas id="scene" aria-label="Interactive 3D workshop model. Equivalent part controls are below."></canvas>
+          <div class="stage-controls">
+            <button id="explode" type="button" aria-pressed="false">Explode view</button>
+            <button id="animate" type="button" aria-pressed="false">Rotate model</button>
+            <button id="reset" type="button">Reset view</button>
+          </div>
+          <p class="scene-help">Drag to orbit · scroll to zoom · select a part to inspect</p>
+          <div id="parts" class="parts" aria-label="Model parts"></div>
+          <div id="part-info" class="part-info" aria-live="polite"></div>
+        </div>
+        <aside class="lesson" aria-label="Workshop task">
+          <div class="modes" aria-label="Training mode"><button id="practice" type="button">Practice</button><button id="assessment" type="button">Assessment</button></div>
+          <div id="task"></div>
+          <p id="feedback" class="feedback" role="status"></p>
+        </aside>
+      </div>
+    </section>
+    <section id="progress" class="progress" aria-labelledby="progress-title">
+      <h2 id="progress-title">Training progress</h2>
+      <p>Assessment history on this device.</p>
+      <div id="history"></div>
+    </section>
+  </main>
+  <footer>Workshop XR · Training simulation for Realms 2.0</footer>
+</body>
+</html>
