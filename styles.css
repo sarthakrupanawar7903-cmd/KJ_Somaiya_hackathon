@@ -1,0 +1,49 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #edf3fa;
+  background: #0a1018;
+  color-scheme: dark;
+  --panel: #111b28;
+  --line: #29394a;
+  --muted: #adbdce;
+  --accent: #72ebd0;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: inherit; }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 18px max(5vw, 20px); border-bottom: 1px solid var(--line); }
+.brand { font-weight: 800; text-decoration: none; letter-spacing: .01em; }
+.brand span { color: var(--accent); font-size: 24px; vertical-align: middle; margin-right: 8px; }
+nav { display: flex; gap: 22px; color: var(--muted); font-size: .9rem; }
+nav a { text-decoration: none; }
+main { max-width: 1440px; margin: auto; padding: 40px max(5vw, 20px); }
+.category, .eyebrow { color: var(--accent); font-size: .75rem; font-weight: 750; letter-spacing: .15em; }
+h1 { font-size: clamp(2.4rem, 6vw, 4.5rem); line-height: 1; margin: 10px 0 14px; letter-spacing: -.055em; }
+h2, h3 { margin: 0 0 12px; }
+p { line-height: 1.55; }
+.intro, .progress > p, .scene-help, .part-info, .lesson p { color: var(--muted); }
+.modules, .parts, .stage-controls, .modes { display: flex; gap: 8px; flex-wrap: wrap; }
+.modules { margin: 24px 0 16px; }
+button { font: inherit; font-size: .88rem; font-weight: 650; border: 1px solid var(--line); color: inherit; background: #172435; border-radius: 8px; padding: 9px 12px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button[aria-pressed="true"] { color: #092019; background: var(--accent); border-color: var(--accent); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(290px, 1fr); gap: 16px; align-items: start; }
+.stage, .lesson, .progress { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 18px; }
+.stage-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 720; }
+.live { color: var(--accent); font-size: .75rem; }
+canvas { width: 100%; height: clamp(275px, 39vw, 470px); display: block; margin: 14px 0; border-radius: 10px; background: #0b1521; touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+.scene-help, .part-info { font-size: .83rem; }
+.part-info { min-height: 2.5em; padding-top: 10px; }
+.modes { margin-bottom: 24px; }
+.modes button { flex: 1; }
+.options { display: grid; gap: 8px; }
+.options button { text-align: left; }
+.lesson .feedback { color: var(--accent); margin-bottom: 0; }
+.progress { margin-top: 24px; }
+.attempt { display: grid; gap: 5px; border-top: 1px solid var(--line); padding: 12px 0; }
+.attempt span { color: var(--muted); }
+footer { color: var(--muted); padding: 0 max(5vw, 20px) 28px; font-size: .85rem; }
+@media (max-width: 800px) { .layout { grid-template-columns: 1fr; } main { padding-top: 28px; } }
+@media (max-width: 380px) { .topbar { flex-wrap: wrap; gap: 10px; } }
