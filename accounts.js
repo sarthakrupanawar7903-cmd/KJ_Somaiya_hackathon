@@ -55,6 +55,7 @@ export async function connectAccounts({ onWorker, onTeam }) {
 
   async function refreshVisible() {
     if (!account || document.hidden) return;
+    if (account.role === 'supervisor' && document.querySelector('#ranking textarea:focus, #ranking button:disabled')) return;
     try {
       await refresh();
     } catch (error) {
