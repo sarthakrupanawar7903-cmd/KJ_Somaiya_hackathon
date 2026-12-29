@@ -1,37 +1,17 @@
 import { workshops } from './workshops.js';
 import { caliperVariants, updateCaliper } from './caliper.js';
-import { assessmentVersion, legacyWorker, renderSupervisor } from './supervisor.js';
+import { assessmentVersion, readyStatus, practiceStatus } from './grading.js';
+import { renderSupervisor } from './supervisor.js';
+import { api, connectAccounts } from './accounts.js';
 
 const get = id => document.getElementById(id);
-const storageKey = 'workshop-xr-attempts-v1';
-const workersKey = 'workshop-xr-workers-v1';
-let storageAvailable = true;
-
-function readList(key, fallback) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    return Array.isArray(saved) ? saved : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function saveList(key, list) {
-  try {
-    localStorage.setItem(key, JSON.stringify(list));
-  } catch {
-    storageAvailable = false;
-  }
-}
-
-const history = readList(storageKey, []);
-const workers = readList(workersKey, [legacyWorker]);
-if (!workers.some(worker => worker.id === legacyWorker.id)) workers.unshift(legacyWorker);
-let workerId = legacyWorker.id;
+let history = [];
+let team = { workers: [], attempts: [], reviews: [] };
+let workerId;
 let workshop = workshops[0];
 let scene;
 let mode, queue, current, variant, log, complete, selected, pending, hinted;
-let caliperState, captured;
+let caliperState, captured, responses;
 
 function button(label, onClick) {
   const element = document.createElement('button');
@@ -99,11 +79,12 @@ function start(nextMode, targeted = []) {
   queue = targetedSteps.length ? targetedSteps : workshop.steps.map((_, index) => index);
   variant = mode === 'assessment'
     ? history.filter(attempt => attempt.module === workshop.id &&
-      (attempt.workerId ?? legacyWorker.id) === workerId &&
+      attempt.workerId === workerId &&
       (attempt.version ?? 1) === assessmentVersion(workshop)).length % 2
     : 0;
   current = 0;
   log = [];
+  responses = [];
   complete = false;
   captured = null;
   get('model-title').textContent = workshop.model;
@@ -200,6 +181,7 @@ function answer(value) {
   pending = true;
   const index = queue[current];
   const step = workshop.steps[index];
+  responses.push(value);
   let correct = value === (step.part ?? step.answer);
   let evidence;
   if (step.type === 'measurement') {
@@ -232,8 +214,8 @@ function finish() {
   const gaps = log.filter(item => !item.correct);
   const hardStop = gaps.some(item => item.critical);
   const status = score >= 80 && !hardStop
-    ? 'Ready for supervised practical assessment'
-    : 'Needs targeted practice';
+    ? readyStatus
+    : practiceStatus;
   const task = get('task');
   task.replaceChildren(
     text('p', mode === 'assessment' ? 'INDEPENDENT ASSESSMENT' : 'PRACTICE COMPLETE', 'eyebrow'),
@@ -253,21 +235,34 @@ function finish() {
   task.append(actions);
 
   if (mode === 'assessment') {
-    history.unshift({
-      workerId, module: workshop.id, version: assessmentVersion(workshop),
-      score, status, log, date: new Date().toISOString(),
-    });
-    saveList(storageKey, history);
-    renderHistory();
-    updateDashboard();
+    const submission = { id: crypto.randomUUID(), module: workshop.id, variant, responses };
+    const message = text('p', '', 'reading');
+    const retry = button('Retry saving assessment', () => void save());
+    retry.hidden = true;
+    actions.append(message, retry);
+    async function save() {
+      message.textContent = 'Saving assessment…';
+      retry.hidden = true;
+      try {
+        const saved = await api('attempts', submission);
+        if (saved.some(item => item.workerId === workerId)) {
+          history = saved;
+          renderHistory();
+        }
+        message.textContent = 'Assessment synced.';
+      } catch (error) {
+        message.textContent = error.message;
+        retry.hidden = false;
+      }
+    }
+    void save();
   }
 }
 
 function renderHistory() {
   const contents = get('history');
   contents.replaceChildren();
-  if (!storageAvailable) contents.append(text('p', 'Browser storage is unavailable. Results last until this page closes.'));
-  const workerHistory = history.filter(attempt => (attempt.workerId ?? legacyWorker.id) === workerId);
+  const workerHistory = history;
   if (!workerHistory.length) contents.append(text('p', 'Complete an independent assessment to see your results here.'));
   for (const attempt of workerHistory) {
     const title = workshops.find(item => item.id === attempt.module)?.title ?? attempt.module;
@@ -292,40 +287,15 @@ function option(label, value) {
 
 function updateDashboard() {
   const module = workshops.find(item => item.id === get('ranking-module').value);
-  renderSupervisor(get('ranking'), workers, history, module);
-}
-
-function switchWorker(id) {
-  workerId = id;
-  get('active-worker').replaceChildren(...workers.map(worker => option(worker.name, worker.id)));
-  get('active-worker').value = id;
-  start('practice');
-  renderHistory();
-  updateDashboard();
+  renderSupervisor(get('ranking'), team.workers, team.attempts, module, team.reviews, async (workerId, notes) => {
+    await api('reviews', { workerId, module: module.id, notes });
+    team = await api('team');
+    updateDashboard();
+  });
 }
 
 get('ranking-module').replaceChildren(...workshops.map(item => option(item.title, item.id)));
 get('ranking-module').addEventListener('change', updateDashboard);
-get('active-worker').addEventListener('change', event => {
-  get('worker-message').textContent = '';
-  switchWorker(event.target.value);
-});
-get('add-worker').addEventListener('submit', event => {
-  event.preventDefault();
-  const input = get('worker-name');
-  const name = input.value.trim();
-  if (!name || workers.some(worker => worker.name.toLowerCase() === name.toLowerCase())) {
-    get('worker-message').textContent = name ? 'That worker profile already exists.' : 'Enter a worker name.';
-    return;
-  }
-  const id = [...crypto.getRandomValues(new Uint32Array(4))].map(number => number.toString(16)).join('-');
-  workers.push({ id, name });
-  saveList(workersKey, workers);
-  input.value = '';
-  switchWorker(id);
-  get('worker-message').textContent = `Active worker: ${name}.`;
-});
-
 get('practice').addEventListener('click', () => start('practice'));
 get('assessment').addEventListener('click', () => start('assessment'));
 get('reset').addEventListener('click', resetView);
@@ -339,7 +309,21 @@ for (const [id, setter] of [['explode', 'setExploded'], ['animate', 'setRotating
 }
 
 renderModules();
-switchWorker(workerId);
+start('practice');
+void connectAccounts({
+  onWorker(account, attempts) {
+    if (workerId !== account.id) {
+      workerId = account.id;
+      start('practice');
+    }
+    history = attempts;
+    renderHistory();
+  },
+  onTeam(data) {
+    team = data;
+    updateDashboard();
+  },
+});
 
 try {
   const { createScene } = await import('./scene.js');
