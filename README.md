@@ -28,4 +28,4 @@ The Blueprint creates a free web service and private free PostgreSQL database in
 ## Remaining validation
 
 - Review workshop criteria with an instructor and run supervised equipment assessments.
-- Validate immersive input and comfort on a physical headset. The web workshops currently use mouse, touch and keyboard controls.
+- **Inspect in VR** appears on browsers with immersive WebXR support and enables controller-based part inspection. Test this on a physical headset. The full assessment and caliper controls currently run in the browser view.
