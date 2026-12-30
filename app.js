@@ -1,10 +1,11 @@
 import { workshops } from './workshops.js';
 import { caliperVariants, updateCaliper } from './caliper.js';
-import { assessmentVersion, readyStatus, practiceStatus } from './grading.js';
+import { assessmentVersion, gradeAttempt, readyStatus, practiceStatus } from './grading.js';
 import { renderSupervisor } from './supervisor.js';
 import { api, connectAccounts } from './accounts.js';
 
 const get = id => document.getElementById(id);
+const isDemo = location.pathname !== '/staff';
 let history = [];
 let team = { workers: [], attempts: [], reviews: [] };
 let workerId;
@@ -235,6 +236,13 @@ function finish() {
   task.append(actions);
 
   if (mode === 'assessment') {
+    if (isDemo) {
+      history.unshift({ ...gradeAttempt(workshop.id, variant, responses), workerId, date: new Date().toISOString() });
+      try { sessionStorage.setItem('ugdx-demo-attempts', JSON.stringify(history)); } catch {}
+      renderHistory();
+      task.append(text('p', 'Saved to this demo session.', 'reading'));
+      return;
+    }
     const submission = { id: crypto.randomUUID(), module: workshop.id, variant, responses };
     const message = text('p', '', 'reading');
     const retry = button('Retry saving assessment', () => void save());
@@ -287,7 +295,7 @@ function option(label, value) {
 
 function updateDashboard() {
   const module = workshops.find(item => item.id === get('ranking-module').value);
-  renderSupervisor(get('ranking'), team.workers, team.attempts, module, team.reviews, async (workerId, notes) => {
+  renderSupervisor(get('ranking'), team.workers, team.attempts, module, team.reviews, isDemo ? null : async (workerId, notes) => {
     await api('reviews', { workerId, module: module.id, notes });
     team = await api('team');
     updateDashboard();
@@ -310,7 +318,31 @@ for (const [id, setter] of [['explode', 'setExploded'], ['animate', 'setRotating
 
 renderModules();
 start('practice');
-void connectAccounts({
+if (isDemo) {
+  workerId = 'demo-visitor';
+  try { history = JSON.parse(sessionStorage.getItem('ugdx-demo-attempts') || '[]'); } catch {}
+  const names = ['Asha Mehta', 'Kabir Rao', 'Meera Shah', 'Rohan Das', 'Naina Joshi', 'Arjun Sen'];
+  team.workers = names.map((name, i) => ({ id: `sample-${i}`, name }));
+  team.attempts = workshops.flatMap((item, moduleIndex) => team.workers.flatMap((worker, i) => {
+    if (i === 5 && moduleIndex % 2) return [];
+    const responses = item.steps.map(step => {
+      if (step.type === 'measurement') return { position: -.14, opening: 24.87 };
+      if (step.type === 'disposition') return 2;
+      if ((i + moduleIndex) % 4 === 2 && step.critical) return (step.answer + 1) % step.options.length;
+      return step.part ?? step.answer;
+    });
+    return [{ ...gradeAttempt(item.id, 0, responses), workerId: worker.id, date: new Date(Date.UTC(2026, 11, 22+i)).toISOString() }];
+  }));
+  for (const node of document.querySelectorAll('[data-role]')) node.hidden = false;
+  get('worker-management').hidden = true;
+  get('refresh-team').hidden = true;
+  get('progress-description').textContent = 'Results from your current demo session.';
+  get('team-description').textContent = 'Sample assessment results for six fictional workers.';
+  renderHistory();
+  updateDashboard();
+} else {
+  get('sign-in').hidden = false;
+  void connectAccounts({
   onWorker(account, attempts) {
     if (workerId !== account.id) {
       workerId = account.id;
@@ -323,7 +355,8 @@ void connectAccounts({
     team = data;
     updateDashboard();
   },
-});
+  });
+}
 
 try {
   const { createScene } = await import('./scene.js');
