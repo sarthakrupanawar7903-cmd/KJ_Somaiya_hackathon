@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Workshop XR · Workforce Training</title>
+  <title>Workshop by uGDX</title>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <a href="#workshop" class="brand"><span aria-hidden="true">⬡</span> Workshop XR</a>
+    <a href="/" class="brand">Workshop<small>by uGDX</small></a>
     <nav aria-label="Main navigation">
       <a href="#workshop" data-role="worker" hidden>Workshop</a>
       <a href="#progress" data-role="worker" hidden>Progress</a>
@@ -18,7 +18,7 @@
     </nav>
   </header>
   <main>
-    <section id="sign-in" class="lesson" aria-labelledby="sign-in-title">
+    <section id="sign-in" class="lesson" hidden aria-labelledby="sign-in-title">
       <div class="login-story">
         <p class="category">uGDX / ATLAS SKILLTECH UNIVERSITY</p>
         <h1 id="sign-in-title">Build skill.<br>Show your<br><em>readiness.</em></h1>
@@ -68,13 +68,13 @@
     </section>
     <section id="progress" data-role="worker" hidden class="progress" aria-labelledby="progress-title">
       <h2 id="progress-title">Training progress</h2>
-      <p>Assessment history for your account.</p>
+      <p id="progress-description">Assessment history for your account.</p>
       <div id="history"></div>
     </section>
     <section id="supervisor" data-role="supervisor" hidden class="progress" aria-labelledby="supervisor-title">
       <h2 id="supervisor-title">Supervisor dashboard</h2>
-      <p>Rankings use each worker’s latest comparable assessment. Readiness takes priority over score.</p>
-      <details><summary>Create a worker account</summary>
+      <p id="team-description">Rankings use each worker’s latest comparable assessment. Readiness takes priority over score.</p>
+      <details id="worker-management"><summary>Create a worker account</summary>
         <form id="add-worker" class="account-form">
           <label>Full name <input name="name" maxlength="48" required></label>
           <label>Username <input name="username" pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,47}" autocomplete="off" required></label>
@@ -90,6 +90,6 @@
       <div id="ranking"></div>
     </section>
   </main>
-  <footer>Workshop XR · Training simulation for Realms 2.0</footer>
+  <footer>Workshop by uGDX</footer>
 </body>
 </html>
