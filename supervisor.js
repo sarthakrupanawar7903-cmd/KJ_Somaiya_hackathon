@@ -57,7 +57,7 @@ export function renderSupervisor(container, workers, history, workshop, reviews,
       details.append(element('summary', 'Signed off'), element('p', review.notes),
         element('p', new Date(review.date).toLocaleDateString()));
       reviewCell.append(details);
-    } else if (ready(row)) {
+    } else if (ready(row) && onReview) {
       const details = document.createElement('details');
       const form = document.createElement('form');
       form.className = 'account-form';
