@@ -19,7 +19,18 @@
   </header>
   <main>
     <section id="sign-in" class="lesson" aria-labelledby="sign-in-title">
-      <h1 id="sign-in-title">Sign in to Workshop XR</h1>
+      <div class="login-story">
+        <p class="category">uGDX / ATLAS SKILLTECH UNIVERSITY</p>
+        <h1 id="sign-in-title">Build skill.<br>Show your<br><em>readiness.</em></h1>
+        <p class="intro">Step inside an interactive industrial workshop. Explore equipment, practise with guidance, and review every assessment.</p>
+        <div class="workshop-preview" aria-label="Available training workshops">
+          <span>Pump maintenance</span><span>Quality inspection</span>
+        </div>
+      </div>
+      <div class="login-panel">
+      <p class="category">YOUR WORKSPACE</p>
+      <h2>Welcome back</h2>
+      <p>Sign in to continue your training or review your team.</p>
       <form id="login-form" class="account-form">
         <label>Account type <select name="role"><option value="worker">Worker</option><option value="supervisor">Supervisor</option></select></label>
         <label>Username <input name="username" autocomplete="username" required></label>
@@ -27,6 +38,7 @@
         <button type="submit">Sign in</button>
       </form>
       <p id="login-status" role="status"></p>
+      </div>
     </section>
     <section id="workshop" data-role="worker" hidden aria-labelledby="title">
       <p class="category">WORKFORCE TRAINING</p>
