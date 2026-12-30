@@ -70,3 +70,49 @@ td:first-child, td:nth-child(3), td:last-child { white-space: nowrap; font-varia
 footer { color: var(--muted); padding: 0 max(5vw, 20px) 28px; font-size: .85rem; }
 @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } main { padding-top: 28px; } }
 @media (max-width: 380px) { .topbar { flex-wrap: wrap; gap: 10px; } }
+
+/* Shared visual system for training and team review. */
+:root { font-family: 'Segoe UI', system-ui, sans-serif; --accent: #b6f079; --panel: #141d24; --line: #2b383e; --muted: #abb9c0; }
+body { background: radial-gradient(ellipse at 8% 0%, #22372c 0, transparent 48%), #0d1419; }
+.topbar { min-height: 84px; background: #0d1419e8; backdrop-filter: blur(18px); }
+.brand { letter-spacing: -.04em; font-size: 1.25rem; }
+.brand span { display: inline-grid; place-items: center; border: 1px solid #516b4c; width: 36px; height: 36px; border-radius: 11px; margin-right: 10px; }
+nav { align-items: center; }
+nav a { padding: 10px 0; }
+main { padding-top: 52px; }
+#sign-in { display: grid; grid-template-columns: 1.25fr 1fr; padding: 0; border: 0; background: transparent; gap: 9%; align-items: center; min-height: 69vh; }
+.login-story h1 { font-size: clamp(3.3rem, 7.4vw, 7rem); font-weight: 650; line-height: 1.04; letter-spacing: -.065em; margin: 28px 0; }
+.login-story em { color: var(--accent); font-style: normal; }
+.login-story .intro { max-width: 450px; font-size: 1.05rem; }
+.login-panel { background: linear-gradient(145deg,#1d2b31,#141d24); border: 1px solid #34454a; border-radius: 24px; padding: clamp(24px,4vw,48px); box-shadow: 0 25px 90px #0004; }
+.login-panel h2 { font-size: 2rem; letter-spacing: -.04em; }
+.login-panel p { color: var(--muted); font-size: .92rem; }
+.login-panel .account-form { margin-top: 28px; max-width: none; gap: 20px; }
+.account-form label { gap: 9px; font-size: .85rem; color: var(--muted); }
+input:not([type="range"]), select { background: #0f191e; min-height: 46px; border-color: #3a4a51; padding: 11px 14px; }
+.account-form button[type="submit"] { background: var(--accent); color: #152012; border-color: var(--accent); min-height: 48px; margin-top: 7px; }
+.workshop-preview { display: flex; flex-wrap: wrap; gap: 20px; padding-top: 25px; border-top: 1px solid var(--line); margin-top: 34px; color: #d0ddcf; font-size: .86rem; }
+.workshop-preview span::before { content: ''; display: inline-block; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; margin-right: 9px; }
+.stage, .lesson, .progress { padding: 24px; border-radius: 20px; }
+.stage { background: #101a21; }
+.stage-heading { padding: 2px 0 12px; }
+.layout { gap: 24px; grid-template-columns: minmax(0,1.85fr) minmax(305px,1fr); }
+.layout > .lesson { border-top: 3px solid var(--accent); }
+.modules { margin-block: 28px 24px; gap: 12px; }
+.modules button { padding: 14px 20px; }
+button { transition: border-color .18s, background .18s, transform .18s; }
+button:not(:disabled):active { transform: translateY(1px); }
+.modes { background: #0c151b; border-radius: 11px; padding: 5px; }
+.modes button { border-color: transparent; }
+.options { gap: 11px; }
+.options > button { padding: 14px; min-height: 48px; background: #1c2b33; line-height: 1.5; }
+.progress { margin-top: 32px; }
+th { background: #1e2e35; padding: 17px 14px; }
+td { padding: 17px 14px; }
+tbody tr:hover { background: #ffffff04; }
+.reading { font-size: 1.15rem; }
+@keyframes enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.login-panel, #workshop, #supervisor { animation: enter .4s ease-out; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 850px) { #sign-in { grid-template-columns: 1fr; gap: 36px; } .login-story h1 { font-size: 4rem; } .layout { grid-template-columns: 1fr; } .login-story .intro { max-width: none; } }
+@media (max-width: 480px) { main { padding-inline: 16px; padding-top: 28px; } .login-story h1 { font-size: 3.35rem; } .topbar { padding-inline: 16px; flex-wrap: wrap; gap: 14px; } .stage, .lesson, .progress { padding: 16px; } .login-panel { padding: 24px; } }
