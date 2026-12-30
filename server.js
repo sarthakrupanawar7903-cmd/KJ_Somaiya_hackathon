@@ -12,7 +12,7 @@ const db = await openDatabase();
 await migrate(db);
 const ttl = 12 * 60 * 60;
 const staticFiles = new Map([
-  ['/', 'index.html'], ['/index.html', 'index.html'], ['/styles.css', 'styles.css'],
+  ['/', 'index.html'], ['/index.html', 'index.html'], ['/staff', 'index.html'], ['/styles.css', 'styles.css'],
   ...['app', 'scene', 'caliper', 'workshops', 'supervisor', 'accounts', 'grading'].map(name => [`/${name}.js`, `${name}.js`]),
 ]);
 const types = { html: 'text/html', css: 'text/css', js: 'text/javascript' };
