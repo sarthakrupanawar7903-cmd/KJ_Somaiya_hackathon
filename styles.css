@@ -76,6 +76,7 @@ footer { color: var(--muted); padding: 0 max(5vw, 20px) 28px; font-size: .85rem;
 body { background: radial-gradient(ellipse at 8% 0%, #22372c 0, transparent 48%), #0d1419; }
 .topbar { min-height: 84px; background: #0d1419e8; backdrop-filter: blur(18px); }
 .brand { letter-spacing: -.04em; font-size: 1.25rem; }
+.brand small { display: block; color: var(--muted); margin-top: 2px; font-size: .72rem; letter-spacing: .02em; }
 .brand span { display: inline-grid; place-items: center; border: 1px solid #516b4c; width: 36px; height: 36px; border-radius: 11px; margin-right: 10px; }
 nav { align-items: center; }
 nav a { padding: 10px 0; }
