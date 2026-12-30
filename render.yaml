@@ -16,3 +16,8 @@ services:
         sync: false
       - key: SUPERVISOR_PASSWORD
         sync: false
+  - type: web
+    name: workshop-by-ugdx
+    runtime: static
+    buildCommand: mkdir -p judge-demo && cp index.html styles.css app.js scene.js caliper.js workshops.js supervisor.js accounts.js grading.js judge-demo/
+    staticPublishPath: ./judge-demo
