@@ -1,3 +1,12 @@
+function station(id, title, model, parts, choices) {
+  return { id, title, model, parts, steps: [
+    ...Object.entries(parts).map(([part, [label, hint]]) => ({
+      part, skill: label, prompt: [`Locate the ${label.toLowerCase()} in the model.`], hint,
+    })),
+    { ...choices, prompt: [choices.prompt], critical: true },
+  ] };
+}
+
 export const workshops = [
   {
     id: 'pump',
@@ -75,4 +84,49 @@ export const workshops = [
       },
     ],
   },
+  station('concrete', 'Concrete roadwork', 'Concrete pavement cross-section', {
+    subbase: ['Subbase', 'The lower layer supports the pavement system.'],
+    slab: ['Concrete slab', 'The concrete layer carries traffic loads.'],
+    joint: ['Joint', 'Look for the transverse line across the concrete surface.'],
+  }, {
+    skill: 'Quality release', prompt: 'The inspection record for this simulated slab is incomplete. What is the appropriate decision?',
+    options: ['Release it based on appearance', 'Hold the section for review', 'Copy the previous section’s results'],
+    answer: 1, hint: 'Release decisions depend on the approved inspection evidence.',
+  }),
+  station('asphalt', 'Asphalt roadwork (Damber)', 'Asphalt pavement cross-section', {
+    base: ['Aggregate base', 'It sits beneath the asphalt layers.'],
+    binder: ['Binder course', 'It sits between the aggregate base and the surface course.'],
+    surface: ['Surface course', 'This is the top layer exposed to traffic.'],
+  }, {
+    skill: 'Inspection decision', prompt: 'The job card flags a simulated area with missing compaction records. What should you do?',
+    options: ['Accept the area', 'Use another area’s readings', 'Flag the area for inspection'],
+    answer: 2, hint: 'Keep the flagged area traceable and request a review.',
+  }),
+  station('assembly', 'Mechanical assembly', 'Fixture and bracket assembly', {
+    fixture: ['Fixture', 'The fixture supports the workpiece.'],
+    bracket: ['Mounting bracket', 'The bracket is the part fitted to the fixture.'],
+    fastener: ['Fastener', 'The fastener joins the components.'],
+  }, {
+    skill: 'Part verification', prompt: 'The bracket part number differs from the current job card. What should you do?',
+    options: ['Stop and check the part against the current job card', 'Fit it if it looks close', 'Change the job card yourself'],
+    answer: 0, hint: 'Verify the correct part before proceeding.',
+  }),
+  station('panel', 'Electrical panel inspection', 'De-energized training panel', {
+    breaker: ['Circuit breaker', 'Find the tall module on the left of the mock panel.'],
+    relay: ['Relay', 'Find the central control component.'],
+    terminal: ['Terminal block', 'Find the grouped connection points on the right.'],
+  }, {
+    skill: 'Discrepancy reporting', prompt: 'A label on this simulated panel disagrees with the drawing. What should you record?',
+    options: ['Skip the discrepancy', 'Record the location and request a drawing review', 'Change the label from memory'],
+    answer: 1, hint: 'Record the exact discrepancy and escalate it for review.',
+  }),
+  station('warehouse', 'Warehouse picking', 'Picking and dispatch station', {
+    rack: ['Pick rack', 'The rack holds the stock raised above the work surface.'],
+    carton: ['Pick carton', 'The carton is the package selected for the order.'],
+    bay: ['Dispatch bay', 'The marked platform is the dispatch staging position.'],
+  }, {
+    skill: 'Order accuracy', prompt: 'The picked carton has a different SKU from the order. What should happen next?',
+    options: ['Send it if the package looks similar', 'Update the order to match', 'Hold the carton and verify the SKU'],
+    answer: 2, hint: 'Verify the product against the actual order before dispatch.',
+  }),
 ];
