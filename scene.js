@@ -97,6 +97,39 @@ function inspection(root) {
   return { caliper, jaw, journal: features.journal };
 }
 
+function industrialStation(root, id) {
+  const component = (name, x, travel, pieces) => {
+    const group = part(root, name, x, travel);
+    for (const piece of pieces) box(group, ...piece);
+  };
+  if (id === 'concrete' || id === 'asphalt') {
+    const concrete = id === 'concrete';
+    component(concrete ? 'subbase' : 'base', 0, -1.15, [[4.3, .34, 2.1, 'gold', 0, -.75, 0]]);
+    component(concrete ? 'slab' : 'binder', 0, 0, [[4.15, .28, 1.95, concrete ? 'steel' : 'dark', 0, -.44, 0]]);
+    component(concrete ? 'joint' : 'surface', 0, 1.25, concrete
+      ? [[.09, .05, 1.95, 'dark', .4, -.28, 0]]
+      : [[4.1, .14, 1.95, 'base', 0, -.23, 0], [1.1, .014, .075, 'steel', 0, -.151, 0]]);
+    return;
+  }
+  box(root, 5.6, .2, 2.3, 'base', 0, -.93, 0);
+  if (id === 'assembly') {
+    component('fixture', -1.4, -.55, [[1.4, .27, 1.4, 'blue', 0, -.66, 0], [.27, .56, 1.4, 'blue', -.54, -.29, 0]]);
+    component('bracket', .25, 0, [[1.12, .23, 1.04, 'steel', 0, -.69, 0], [.22, 1.04, 1.04, 'steel', .45, -.14, 0]]);
+    const fastener = part(root, 'fastener', 1.55, .65);
+    cylinder(fastener, .17, 1.03, 'gold', 0, -.46);
+    cylinder(fastener, .29, .22, 'gold', -.51, -.46);
+  } else if (id === 'panel') {
+    box(root, 4.9, 2.0, .2, 'base', 0, .17, -.55);
+    component('breaker', -1.38, -.55, [[.77, 1.43, .66, 'steel', 0, .12, 0], [.36, .43, .22, 'gold', 0, .25, .39]]);
+    component('relay', 0, 0, [[.75, .94, .65, 'blue', 0, .12, 0], [.36, .38, .18, 'dark', 0, .19, .42]]);
+    component('terminal', 1.37, .55, Array.from({ length: 5 }, (_, i) => [.7, .19, .54, 'teal', 0, -.35+i*.24, 0]));
+  } else if (id === 'warehouse') {
+    component('rack', -1.43, -.45, [[1.5, .14, 1.02, 'blue', 0, -.38, 0], [1.5, .14, 1.02, 'blue', 0, .55, 0], ...[-.67,.67].map(x => [.14,1.64,1.04,'dark',x,-.01,0])]);
+    component('carton', .12, .25, [[.83, .76, .77, 'gold', 0, -.39, 0], [.32, .16, .025, 'steel', 0, -.23, .39]]);
+    component('bay', 1.63, .5, [[1.22, .22, 1.5, 'teal', 0, -.69, 0], [1.02, .026, 1.25, 'dark', 0, -.57, 0]]);
+  }
+}
+
 export function createScene(canvas, onSelect) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -265,6 +298,7 @@ export function createScene(canvas, onSelect) {
       measurement = undefined;
       inspectionParts = id === 'quality' ? inspection(root) : undefined;
       if (id === 'pump') pump(root);
+      else if (id !== 'quality') industrialStation(root, id);
       selected = undefined;
       reset();
     },
